@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { ChoiceMenu, render, type PluginUiContext, type ScopeFieldControls } from "@cable/chat-ui-v1";
 
-// 记忆范围与 Akasha 的 (learn, recall) 一一对应；“不使用记忆”即不学习也不召回。
+// 记忆范围与 cable 的 (learn, recall) 一一对应；“不使用记忆”即不学习也不召回。
 type Memory = "global" | "isolated" | "off" | "none";
 
 const CHOICES: readonly { value: Memory; label: string; description: string }[] = [
   { value: "global", label: "共享全局记忆", description: "对话参与全局学习，也能回忆其他对话。" },
   { value: "isolated", label: "独立记忆", description: "只在本项目内学习和回忆，不影响全局。" },
-  { value: "none", label: "不使用记忆", description: "关闭 Akasha 学习与召回；保留 Markdown 档案、会话上下文和聊天记录。" },
+  { value: "none", label: "不使用记忆", description: "关闭 cable 学习与召回；保留 Markdown 档案、会话上下文和聊天记录。" },
   { value: "off", label: "不学习", description: "对话不写入记忆，仍可回忆全局记忆。" },
 ];
 

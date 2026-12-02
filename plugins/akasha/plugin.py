@@ -93,14 +93,14 @@ class _EmbeddingHealth:
     def degrade(self, reason: str) -> None:
         if not self._paused:
             self._paused = True
-            logger.warning("[paused] Akasha embedding 不可用，召回与学习暂停: %s", reason)
+            logger.warning("[paused] cable embedding 不可用，召回与学习暂停: %s", reason)
         self._inner.degrade(reason)
 
     # 从不可用恢复时 info 一次。
     def recover(self) -> None:
         if self._paused:
             self._paused = False
-            logger.info("[resumed] Akasha embedding 已恢复，召回与学习继续")
+            logger.info("[resumed] cable embedding 已恢复，召回与学习继续")
         self._inner.recover()
 
 # 迁移与插件共同寻址的一次性重放凭据名；两处必须保持一致。
@@ -121,7 +121,7 @@ function_inject = (TURN_PROJECTION, CONTENT, MATERIALS, TOOLS, EMBEDDINGS,
 
 
 class Config(BaseModel):
-    """同名旧配置由 Manager 一次读取并归档，再转换为现有 Akasha 配置。"""
+    """同名旧配置由 Manager 一次读取并归档，再转换为现有 cable 配置。"""
 
     model_config = ConfigDict(extra="forbid")
     enabled: bool | None = True
@@ -181,12 +181,12 @@ async def run(ctx: Context, interest: Interest) -> None:
         if invocation.raw_input.strip().casefold() != "confirm":
             return CommandResult(
                 "error",
-                "Akasha 重建会用 canonical 来源整体替换派生学习图；确认后以 /akasha_reindex confirm 执行。",
+                "cable 重建会用 canonical 来源整体替换派生学习图；确认后以 /akasha_reindex confirm 执行。",
             )
         return await run_rebuild()
 
     _ = await ctx.require(COMMANDS).register(ctx, CommandDefinition(
-        name="akasha_reindex", description="从 canonical 来源全量重建 Akasha 学习图",
+        name="akasha_reindex", description="从 canonical 来源全量重建 cable 学习图",
         handler=request_reindex, read_only=False, input_hint="confirm",
     ))
     settings = config.settings()
@@ -210,7 +210,7 @@ async def run(ctx: Context, interest: Interest) -> None:
     # 自己写入的内部材料不进聊天正文；宿主不维护按插件列举的隐藏名单。
     for kind in ("akasha.feedback", "akasha.recall", "akasha.fetch"):
         _ = await ctx.provide(part_display_key(kind), hidden_part)
-    # 同一 Root 只允许一个 embedding 记忆系统；一个 Akasha 实例管理全部图。
+    # 同一 Root 只允许一个 embedding 记忆系统；一个 cable 实例管理全部图。
     _ = await ctx.provide(EMBEDDING_MEMORY_PLUGIN, object())
     memories: dict[str, MessageMemory] = {}
     memory_rule: LearningConfig | None = None
@@ -247,15 +247,15 @@ async def run(ctx: Context, interest: Interest) -> None:
             graph_errors.pop(key, None)
         else:
             if graph_errors.get(key) != reason:
-                logger.error("Akasha 图 %s 不可用：%s", key, reason)
+                logger.error("cable 图 %s 不可用：%s", key, reason)
             graph_errors[key] = reason
         if graph_errors:
             graph_health.degrade("；".join(f"图 {graph}: {error}" for graph, error in sorted(graph_errors.items())))
         else:
             graph_health.recover()
 
-    # The store belongs to Akasha's apply owner; callers of the public read
-    # service hold their own scope, not Akasha's OwnerCall.
+    # The store belongs to cable's apply owner; callers of the public read
+    # service hold their own scope, not cable's OwnerCall.
     record_state = ctx.require(OWNER_STATE).open(ctx)
     policies = ScopePolicies(
         ctx.require(OWNER_STATE).open_scoped(ctx, "scope-policy"), ctx.require(MESSAGE_CATALOG),
@@ -265,7 +265,7 @@ async def run(ctx: Context, interest: Interest) -> None:
         """显式召回与反馈共用图路由，已知故障不能绕过。"""
         key = DEFAULT_GRAPH if session_id is None else policies.route(session_id).read
         if key is None:
-            raise MemoryDisabled("此会话的 Akasha 记忆已关闭，不能调用记忆工具")
+            raise MemoryDisabled("此会话的 cable 记忆已关闭，不能调用记忆工具")
         if key in graph_errors:
             raise MemoryRebuildRequiredError(f"图 {key} 不可用：{graph_errors[key]}")
         return graph_path(memory_path, key)
@@ -286,11 +286,11 @@ async def run(ctx: Context, interest: Interest) -> None:
     def get_inspector() -> RecallInspector:
         """返回正式 runtime 绑定的只读查询投影。"""
         if not running or inspector is None:
-            raise PluginUiRpcInvalidRequest("Akasha 查询读取尚未启动")
+            raise PluginUiRpcInvalidRequest("cable 查询读取尚未启动")
         return inspector
 
     def query_policy(method: str, payload: dict[str, object]) -> dict[str, object]:
-        """宽键策略只按 (维度, 取值) 读写；Akasha 不知道维度由哪个插件拥有。"""
+        """宽键策略只按 (维度, 取值) 读写；cable 不知道维度由哪个插件拥有。"""
         dimension, value = payload.get("dimension"), payload.get("value")
         if not isinstance(dimension, str) or not isinstance(value, str) or not value:
             raise PluginUiRpcInvalidRequest("记忆策略需要维度和取值")
@@ -343,7 +343,7 @@ async def run(ctx: Context, interest: Interest) -> None:
                 raise PluginUiRpcInvalidRequest("检索卡片缺少消息或会话")
             return inspector.for_turn(session_id, payload["message_id"], payload["source"],
                                       ctx.require(TURN_PROJECTION), offset=offset)
-        raise PluginUiRpcInvalidRequest(f"不支持的 Akasha 查询：{method}")
+        raise PluginUiRpcInvalidRequest(f"不支持的 cable 查询：{method}")
 
     async def register_plugin_ui(child: Context) -> None:
         # UI provider 在事件循环持有调用作用域，线程回调不能再次进入 entrypoint。
@@ -360,7 +360,7 @@ async def run(ctx: Context, interest: Interest) -> None:
             if any((descriptor.identity, descriptor.dimensions) != (
                 selected.embedding_model, selected.dimension,
             ) for selected in selected_rules):
-                raise EmbeddingSpaceMismatchError("默认 embedding 空间已变化，需显式重建 Akasha")
+                raise EmbeddingSpaceMismatchError("默认 embedding 空间已变化，需显式重建 cable")
         except (RuntimeError, TimeoutError, EmbeddingSpaceMismatchError) as error:
             if not (ModelError.matches(error, ModelUnavailableError, DriverUnavailableError) or isinstance(error, EmbeddingSpaceMismatchError)):
                 raise
@@ -424,7 +424,7 @@ async def run(ctx: Context, interest: Interest) -> None:
         reason = health.reason or graph_errors.get(key)
         assert reason is not None
         reminder: Mapping[str, object] = {
-            "name": "status", "text": f"## Akasha 状态\n图 {key} 召回不可用：{reason}",
+            "name": "status", "text": f"## cable 状态\n图 {key} 召回不可用：{reason}",
             "priority": 300,
         }
         return {
@@ -537,7 +537,7 @@ async def run(ctx: Context, interest: Interest) -> None:
             nonlocal rebuild_fallback_logged
             if running and not graphs_ready.is_set() and not rebuild_fallback_logged:
                 rebuild_fallback_logged = True
-                logger.info("[fallback] Akasha 重建期间召回改读已发布副本，不读运行中的图")
+                logger.info("[fallback] cable 重建期间召回改读已发布副本，不读运行中的图")
             yield None
             return
         async with graph_access(key):
@@ -590,7 +590,7 @@ async def run(ctx: Context, interest: Interest) -> None:
     await catalog.register(
         ctx,
         name="fetch_messages",
-        description="按 Akasha 召回给出的 ref 读取消息原文（含时间与作者），一次最多 20 条",
+        description="按 cable 召回给出的 ref 读取消息原文（含时间与作者），一次最多 20 条",
         parameters=FetchArguments.model_json_schema(),
         open=open_fetch,
         idempotent=True,
@@ -699,12 +699,12 @@ async def run(ctx: Context, interest: Interest) -> None:
                 rebuild_fallback_logged = False
         # 3. 用同一启动边界重新装载；装载失败必须让调用者看到。
         if not await start_if_available():
-            raise RuntimeError("Akasha 重建后无法重新装载学习图")
+            raise RuntimeError("cable 重建后无法重新装载学习图")
         return "\n".join(reports)
 
     async def run_rebuild() -> CommandResult:
         """操作者显式确认后全量重建。"""
-        return CommandResult("success", "Akasha 重建完成：" + await rebuild_now())
+        return CommandResult("success", "cable 重建完成：" + await rebuild_now())
 
     def _note_replay(payload: Mapping[str, object]) -> None:
         """把重放状态写进 memory root；这是安装期唯一稳定可读的证据面。"""
@@ -717,7 +717,7 @@ async def run(ctx: Context, interest: Interest) -> None:
                 encoding="utf-8",
             )
         except OSError as error:
-            logger.warning("Akasha 重放状态文件写入失败: %s: %s", path, error)
+            logger.warning("cable 重放状态文件写入失败: %s: %s", path, error)
             return
 
     async def run_pending_rebuild() -> None:
@@ -732,7 +732,7 @@ async def run(ctx: Context, interest: Interest) -> None:
         })
         if not pending:
             return
-        logger.info("Akasha 发现一次性重放请求: %s", [str(path) for path in pending])
+        logger.info("cable 发现一次性重放请求: %s", [str(path) for path in pending])
         try:
             _note_replay({"phase": "rebuilding", "pending": [str(path) for path in pending]})
             detail = await rebuild_now()
@@ -740,14 +740,14 @@ async def run(ctx: Context, interest: Interest) -> None:
         except BaseException as error:
             if ModelError.matches(error, ModelUnavailableError, DriverUnavailableError) or isinstance(error, EmbeddingSpaceMismatchError):
                 _note_replay({"phase": "degraded", "reason": str(error)})
-                health.degrade(f"待执行的 Akasha 重放需要可用 embedding 空间: {error}")
+                health.degrade(f"待执行的 cable 重放需要可用 embedding 空间: {error}")
                 return
             _note_replay({"phase": "failed", "error": f"{type(error).__name__}: {error}"})
             raise
         for path in pending:
             path.unlink(missing_ok=True)
         health.recover()
-        logger.info("Akasha 一次性重放完成: %s", detail)
+        logger.info("cable 一次性重放完成: %s", detail)
 
     # 3. 通知只唤醒消费者；模型后配时下一条输入也会经过同一启动边界。
     async def follow() -> None:
@@ -787,7 +787,7 @@ async def run(ctx: Context, interest: Interest) -> None:
     async def start(_event: object) -> None:
         nonlocal watcher, running, inspector
         if running:
-            raise RuntimeError("Akasha 消息运行重复启动")
+            raise RuntimeError("cable 消息运行重复启动")
         running = True
         async with ctx.runtime_scope():
             # Inspector 只读已保存查询和 Message；它不需要 embedding 或学习 writer。
@@ -829,16 +829,16 @@ class Interest:
 
     def status(self) -> str | None:
         if self.enabled is not True:
-            return "Akasha 已关闭" if self.enabled is False else "请先决定是否开启 Akasha"
+            return "cable 已关闭" if self.enabled is False else "请先决定是否开启 cable"
         if self.readiness is None:
-            return "Akasha 前置能力不可用"
+            return "cable 前置能力不可用"
         # 启动装载（含一次性重放）期间入口尚未接纳调用：报告未就绪，由调用方稍后重试，不让异常打断它的循环。
         try:
             return self.readiness()
         except CompositionError as error:
             if error.code != "OWNER_UNAVAILABLE":
                 raise
-            return "Akasha 正在启动"
+            return "cable 正在启动"
 
     async def score(self, texts: Sequence[str], *, cutoff: str) -> tuple[float, ...]:
         reason = self.status()

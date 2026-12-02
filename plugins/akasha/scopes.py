@@ -1,7 +1,7 @@
-"""宽键路由：Session scope 与 Akasha 学习策略共同决定每条消息进入哪张图。
+"""宽键路由：Session scope 与 cable 学习策略共同决定每条消息进入哪张图。
 
 图是日志上的物化视图，不是日志分区：`sessions.db/messages` 仍是唯一事实来源，
-每张图只持有自己的选择器与消费进度。策略由 Akasha 拥有，Core 不解释维度含义。
+每张图只持有自己的选择器与消费进度。策略由 cable 拥有，Core 不解释维度含义。
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ GRAPHS_DIRECTORY = "akasha-graphs"
 
 
 class MemoryDisabled(ValueError):
-    """The calling Session has no permission to use Akasha memory."""
+    """The calling Session has no permission to use cable memory."""
 
 
 class PolicyLocked(ValueError):
@@ -87,7 +87,7 @@ class ScopePolicies:
             return "global"
         learn = record.value.get("learn")
         if learn not in LEARN_POLICIES:
-            raise ValueError(f"Akasha scope 策略损坏: {dimension}={value}")
+            raise ValueError(f"cable scope 策略损坏: {dimension}={value}")
         return cast(LearnPolicy, learn)
 
     def recall_enabled(self, dimension: str, value: str) -> bool:
@@ -97,13 +97,13 @@ class ScopePolicies:
             return True
         recall = record.value.get("recall", True)
         if type(recall) is not bool:
-            raise ValueError(f"Akasha recall policy is corrupt: {dimension}={value}")
+            raise ValueError(f"cable recall policy is corrupt: {dimension}={value}")
         return recall
 
     # 策略只在该取值还没有任何 Session 时写入一次，已有路由因此永远确定。
     def set(self, dimension: str, value: str, learn: LearnPolicy, *, recall: bool = True) -> LearnPolicy:
         if learn not in LEARN_POLICIES or type(recall) is not bool:
-            raise ValueError("Akasha 记忆策略无效")
+            raise ValueError("cable 记忆策略无效")
         _ = SessionAttributes(scope=((dimension, value),))
         key = _policy_key(dimension, value)
         def save(transaction: OwnerTransaction) -> LearnPolicy:

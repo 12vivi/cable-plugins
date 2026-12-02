@@ -1,4 +1,4 @@
-"""Akasha 只依赖外部插件发布的窄能力和结构值。"""
+"""cable 只依赖外部插件发布的窄能力和结构值。"""
 from __future__ import annotations
 
 from collections.abc import Callable

@@ -85,14 +85,14 @@ class TermCache:
                 row = connection.execute("SELECT value FROM meta WHERE key='fingerprint'").fetchone()
                 if row is None or row[0] != _fingerprint():
                     if row is not None:
-                        logger.info("[fallback] Akasha 分词缓存指纹不符，整体作废并现场切分: %s", self._path)
+                        logger.info("[fallback] cable 分词缓存指纹不符，整体作废并现场切分: %s", self._path)
                     return
                 self._known = {
                     key: tuple((term, count) for term, count in json.loads(value))
                     for key, value in connection.execute("SELECT hash, terms FROM terms")
                 }
         except (sqlite3.Error, ValueError, TypeError):
-            logger.warning("Akasha 分词缓存不可读，本次现场切分: %s", self._path, exc_info=True)
+            logger.warning("cable 分词缓存不可读，本次现场切分: %s", self._path, exc_info=True)
             self._known = {}
 
     def save(self) -> None:
@@ -102,7 +102,7 @@ class TermCache:
             with closing(sqlite3.connect(self._path, timeout=30)) as connection:
                 _write_terms(connection, self._added)
         except sqlite3.Error:
-            logger.warning("Akasha 分词缓存写入失败，下次开机重新切分: %s", self._path, exc_info=True)
+            logger.warning("cable 分词缓存写入失败，下次开机重新切分: %s", self._path, exc_info=True)
             return
         self._added = {}
 

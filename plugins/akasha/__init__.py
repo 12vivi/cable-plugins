@@ -1,4 +1,4 @@
-"""Akasha deterministic explicit memory engine."""
+"""cable deterministic explicit memory engine."""
 
 from .domain.model import MemoryConfig
 

@@ -1,4 +1,4 @@
-"""用与在线学习同一条路径从 canonical 来源全量重建 Akasha 图。"""
+"""用与在线学习同一条路径从 canonical 来源全量重建 cable 图。"""
 from __future__ import annotations
 
 import json
@@ -139,7 +139,7 @@ def _backup_existing(memory_path: Path, backup_dir: Path) -> Path | None:
         with closing(sqlite3.connect(target)) as outgoing:
             incoming.backup(outgoing)
             if outgoing.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
-                raise ValueError("Akasha 重建前的学习图备份完整性检查失败")
+                raise ValueError("cable 重建前的学习图备份完整性检查失败")
     return target
 
 
@@ -149,15 +149,15 @@ def _verify_candidate(candidate: Path, count: int) -> None:
     with closing(sqlite3.connect(f"file:{candidate}?mode=ro", uri=True)) as connection:
         integrity = connection.execute("PRAGMA integrity_check").fetchall()
         if integrity != [("ok",)]:
-            raise ValueError(f"Akasha 重建候选完整性检查失败: {integrity}")
+            raise ValueError(f"cable 重建候选完整性检查失败: {integrity}")
     if memory_turn_count(candidate) != count:
-        raise ValueError("Akasha 重建候选的节点数与本次学习结果不一致")
+        raise ValueError("cable 重建候选的节点数与本次学习结果不一致")
     state = load_consumption(candidate)
     if state is None:
-        raise ValueError("Akasha 重建候选缺少消费出处")
+        raise ValueError("cable 重建候选缺少消费出处")
     state.check_count(count)
     if state.cutover_heads:
-        raise ValueError("Akasha 完整重建不能保留切换上界")
+        raise ValueError("cable 完整重建不能保留切换上界")
 
 
 def _write_manifest(

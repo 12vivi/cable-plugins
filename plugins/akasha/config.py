@@ -1,4 +1,4 @@
-"""Load the versioned Akasha V2 plugin configuration."""
+"""Load the versioned cable V2 plugin configuration."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class AkashaConfig:
         """Reject invalid adapter and dynamics values at config load."""
 
         if not self.db_path:
-            raise ValueError("Akasha storage path cannot be empty")
+            raise ValueError("cable storage path cannot be empty")
         if self.inject_max_chars <= 0:
             raise ValueError("inject_max_chars must be positive")
         if not 1 <= self.context_recall_limit <= 40:
@@ -56,26 +56,26 @@ def resolve_memory_path(
 
     # 1. The declared capability root itself must remain a real workspace directory.
     if memory_root.is_symlink():
-        raise ValueError(f"Akasha memory root 不能是符号链接: {memory_root}")
+        raise ValueError(f"cable memory root 不能是符号链接: {memory_root}")
 
     # 2. Accept exactly the historical ``memory/file`` form or a direct filename.
     raw = PurePosixPath(configured)
     parts = raw.parts
     if not parts or raw.is_absolute():
-        raise ValueError(f"Akasha sidecar path 无效: {configured}")
+        raise ValueError(f"cable sidecar path 无效: {configured}")
     if parts[0] == memory_root.name:
         if len(parts) != 2:
-            raise ValueError(f"Akasha sidecar 必须位于 memory root: {configured}")
+            raise ValueError(f"cable sidecar 必须位于 memory root: {configured}")
         parts = parts[1:]
     elif len(parts) != 1:
-        raise ValueError(f"Akasha sidecar 必须位于 memory root: {configured}")
+        raise ValueError(f"cable sidecar 必须位于 memory root: {configured}")
 
     if PurePosixPath(*parts).suffix.lower() == ".md":
-        raise ValueError(f"Akasha sidecar 不能消费 Markdown profile: {configured}")
+        raise ValueError(f"cable sidecar 不能消费 Markdown profile: {configured}")
 
     # 3. Resolve traversal and child symlinks against the one capability root.
     root = memory_root.resolve(strict=False)
     path = root.joinpath(*parts).resolve(strict=False)
     if not path.is_relative_to(root):
-        raise ValueError(f"Akasha sidecar 必须位于 memory root: {configured}")
+        raise ValueError(f"cable sidecar 必须位于 memory root: {configured}")
     return path

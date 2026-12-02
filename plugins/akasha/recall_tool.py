@@ -63,7 +63,7 @@ def tool_references(
     snapshot: tuple[Message, ...], source: str, learning: Learning,
     bindings: Bindings, records: RecallRecords,
 ) -> tuple[Mapping[str, object], ...]:
-    """只有实际 Akasha 调用产生且属于该 CallRef 的查询记录能授予本地引用。"""
+    """只有实际 cable 调用产生且属于该 CallRef 的查询记录能授予本地引用。"""
     turns = learning.projection.project(snapshot, source)
     if not turns or turns[-1].status != "open":
         return ()
@@ -85,7 +85,7 @@ def tool_references(
             metadata = bindings.describe(call.binding_id, TOOLS)
             tool = metadata["tool"]
             if not isinstance(tool, Mapping) or tool["owner"] != learning.owner:
-                raise ValueError("其他工具不能伪造 Akasha 召回出处")
+                raise ValueError("其他工具不能伪造 cable 召回出处")
             marker = RecallReference.model_validate_json(json.dumps(json_value(part.value)))
             recall = records.read(marker.retrieval_ref)
             if (recall is None or not isinstance(recall.source, ToolSource)

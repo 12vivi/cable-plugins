@@ -1,4 +1,4 @@
-"""Akasha 情景记忆 的开关、前置检查与表单提交归本插件。"""
+"""cable 情景记忆 的开关、前置检查与表单提交归本插件。"""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -86,11 +86,11 @@ async def mount(ctx: Context, model: type[BaseModel], function: FiberHandle) -> 
         await child.effect(attach, label="model-readiness")
     await ctx.inject((MODEL_CATALOG,), models, name="model-status")
     async def contribute(child: Context):
-        await child.require(ONBOARDING).group(child, "memory", "Akasha 情景记忆", Ability(
+        await child.require(ONBOARDING).group(child, "memory", "cable 情景记忆", Ability(
             pitch="记住你们聊过的事",
             benefit="对话会沉淀成情景记忆，之后聊到相关的事时它会自己想起来。需要一个向量模型。",
             preview=(PreviewLine("你", "上次说的那家拉面店叫什么来着？"),
                      PreviewLine("Cable", "是「风云儿」，你上个月去过，说汤头偏咸但面很好。")),
         ))
-        await child.require(ONBOARDING).register(child, Step("configure", "Akasha 情景记忆", "memory", "akasha-settings", settings.read, (function.fiber_id,)))
+        await child.require(ONBOARDING).register(child, Step("configure", "cable 情景记忆", "memory", "akasha-settings", settings.read, (function.fiber_id,)))
     await ctx.inject((ONBOARDING,), contribute, name="onboarding")

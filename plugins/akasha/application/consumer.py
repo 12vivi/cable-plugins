@@ -87,7 +87,7 @@ def _log_code_fallback(code: str) -> None:
     if code or _CODE_FALLBACK_LOGGED:
         return
     _CODE_FALLBACK_LOGGED = True
-    logger.warning("[fallback] Akasha 投影代码摘要读取失败，本进程不复用也不保存续读点，退化为全量重投影")
+    logger.warning("[fallback] cable 投影代码摘要读取失败，本进程不复用也不保存续读点，退化为全量重投影")
 
 
 class _SavedCursors(BaseModel):
@@ -364,7 +364,7 @@ class MessageConsumer:
 
                 count += await run_memory_job(learn_sample)
             if missing_skipped:
-                logger.warning("[paused] Akasha 重建时缺固定向量的闭段已永久跳过，不会再补学: %s 段", missing_skipped)
+                logger.warning("[paused] cable 重建时缺固定向量的闭段已永久跳过，不会再补学: %s 段", missing_skipped)
             # 3. 本批学完统一发布一次；批内攒满 PUBLISH_EVERY 已在途中发布。
             await run_memory_job(self.flush)
             # 4. 整批处理并发布后才前进续读点；失败或取消时下次仍从旧续读点重读。
@@ -392,12 +392,12 @@ class MessageConsumer:
             return {}
         except (OSError, ValueError) as error:
             # 缺失、损坏或旧格式都只是没有续读点；ValidationError 是 ValueError 子类。
-            logger.warning("[fallback] Akasha 续读点文件损坏或不可读，退化为全量重投影: %s: %s",
+            logger.warning("[fallback] cable 续读点文件损坏或不可读，退化为全量重投影: %s: %s",
                            self._cursor_path, error)
             return {}
         if (saved.learning_rule != rule_key or saved.prefix_revision != revision
                 or not _progress_prefix(saved, self._published)):
-            logger.info("[fallback] Akasha 续读点与当前学习规则、前缀版本或消费进度不符，退化为全量重投影: %s",
+            logger.info("[fallback] cable 续读点与当前学习规则、前缀版本或消费进度不符，退化为全量重投影: %s",
                         self._cursor_path)
             return {}
         return {session: SessionCursor(head, boundaries)
@@ -406,9 +406,9 @@ class MessageConsumer:
     # 首次启动没有续读点是正常的；已有学习进度却缺失才是退化。
     def _log_cursor_missing(self) -> None:
         if not self._published.applied and not self._published.skipped:
-            logger.info("Akasha 尚无续读点（首次启动），从头投影: %s", self._cursor_path)
+            logger.info("cable 尚无续读点（首次启动），从头投影: %s", self._cursor_path)
             return
-        logger.warning("[fallback] Akasha 续读点文件缺失，退化为全量重投影: %s", self._cursor_path)
+        logger.warning("[fallback] cable 续读点文件缺失，退化为全量重投影: %s", self._cursor_path)
 
     # 只保存已发布进度对应的续读点；重建候选不落盘，节流写入后原子替换。
     def _save_cursors(self) -> None:

@@ -107,7 +107,7 @@ class Learning:
     def feedback(
         self, sample: Sample, previous: Sequence[Turn], state: Consumption, bindings: Bindings,
     ) -> TurnFeedback:
-        """从本样本实际成功的 Akasha 调用读取反馈，按完整成员映射学习节点。"""
+        """从本样本实际成功的 cable 调用读取反馈，按完整成员映射学习节点。"""
         # 1. 无回执没有目标可映射，恢复不扫描无关的已学习前缀。
         feedback = self.read_feedback(sample, bindings)
         if not feedback:
@@ -118,7 +118,7 @@ class Learning:
         return resolve_feedback(feedback, targets, current, len(previous))
 
     def read_feedback(self, sample: Sample, bindings: Bindings) -> tuple[Feedback, ...]:
-        """只有实际 Akasha 调用的成功结果可贡献反馈。"""
+        """只有实际 cable 调用的成功结果可贡献反馈。"""
         messages = {message.message_id: message for message in sample.messages}
         feedback: list[Feedback] = []
         for observation in sample.observations:
@@ -136,11 +136,11 @@ class Learning:
                 raise ValueError("反馈出处没有指向 ToolCall")
             tool = cast(Mapping[str, object], bindings.describe(call.binding_id, TOOLS)["tool"])
             if tool["owner"] != self.owner:
-                raise ValueError("其他工具不能伪造 Akasha 反馈")
+                raise ValueError("其他工具不能伪造 cable 反馈")
             for part in parts:
                 value = part.value
                 if not isinstance(value, Mapping):
-                    raise ValueError("Akasha 反馈必须是对象")
+                    raise ValueError("cable 反馈必须是对象")
                 feedback.append(Feedback.model_validate(dict(cast(Mapping[str, object], value))))
         return tuple(feedback)
 

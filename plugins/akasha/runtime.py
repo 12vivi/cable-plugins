@@ -69,7 +69,7 @@ class MessageMemory:
 
     def _check_open(self) -> None:
         if self._closing:
-            raise RuntimeError("Akasha 消息运行已关闭")
+            raise RuntimeError("cable 消息运行已关闭")
         _ = self._consumer.cycle
 
     async def close(self) -> None:
@@ -81,7 +81,7 @@ class MessageMemory:
                     # 已提交未发布的尾部先落盘；失败只记录，尾部下次启动由日志按原序重学。
                     await run_memory_job(self._consumer.flush)
                 except Exception:
-                    logger.exception("Akasha 关闭时发布学习尾部失败，下次启动将从日志重学")
+                    logger.exception("cable 关闭时发布学习尾部失败，下次启动将从日志重学")
                 finally:
                     self._consumer.close()
         await shield_until_done(asyncio.create_task(drain()))

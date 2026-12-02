@@ -8,7 +8,7 @@ from typing import IO
 
 
 class WriterLease:
-    """Own the exclusive process lease for one Akasha database."""
+    """Own the exclusive process lease for one cable database."""
 
     def __init__(self, memory_path: Path) -> None:
         memory_path.parent.mkdir(parents=True, exist_ok=True)
@@ -23,7 +23,7 @@ class WriterLease:
         except BlockingIOError as error:
             self._handle.close()
             raise RuntimeError(
-                f"Akasha memory already has a writer: {memory_path}"
+                f"cable memory already has a writer: {memory_path}"
             ) from error
 
     def close(self) -> None:

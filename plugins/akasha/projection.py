@@ -176,7 +176,7 @@ def dialogue_turn(
     terms: Callable[[str], Terms] = lexical_terms,
 ) -> Turn | None:
     """默认学习完整问答；多输入共享一个样本，向量缺口明确失败。"""
-    # 1. 选择学习材料的职责属于 Akasha，投影插件仍返回所有闭段。
+    # 1. 选择学习材料的职责属于 cable，投影插件仍返回所有闭段。
     users = [message for message in sample.messages if isinstance(message.body, Input)]
     ending = sample.ending
     if not isinstance(ending.body, Output) or ending.body.finish != "complete" or not users:

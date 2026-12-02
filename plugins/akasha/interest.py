@@ -107,7 +107,7 @@ class SemanticInterest:
                     pending.append(_compact(sample))
             for sample in cache.pending:
                 admit(sample)
-            # 3. 学习准入继续由 Akasha 独占；逐 Session 投影续读点之后的闭段并当场归约，冷启动不再整段常驻全部历史。
+            # 3. 学习准入继续由 cable 独占；逐 Session 投影续读点之后的闭段并当场归约，冷启动不再整段常驻全部历史。
             for session, samples, cursor in self._learning.iter_samples_since(
                 self._catalog, rule, heads=heads, cursors=cache.cursors, keep=_complete,
             ):
