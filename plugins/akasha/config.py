@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+import os
+import sqlite3
+from tempfile import NamedTemporaryFile
 
 from .domain.model import MemoryConfig
 
@@ -12,7 +15,7 @@ from .domain.model import MemoryConfig
 class AkashaConfig:
     """Configure storage, output budget, and graph-forming dynamics."""
 
-    db_path: str = "memory/akasha.db"
+    db_path: str = "memory/cable.db"
     inject_max_chars: int = 12_000
     context_recall_limit: int = 40
     restart: float = 0.25
@@ -79,3 +82,31 @@ def resolve_memory_path(
     if not path.is_relative_to(root):
         raise ValueError(f"cable sidecar 必须位于 memory root: {configured}")
     return path
+
+
+def copy_legacy_graph(memory_root: Path, source: Path, destination: Path) -> None:
+    """Publish a SQLite snapshot once, retaining the old file for recovery."""
+    root = memory_root.resolve()
+    if not all(path.resolve().is_relative_to(root) for path in (source, destination)):
+        raise ValueError("cable graph migration path leaves the memory root")
+    if destination.exists() or not source.exists():
+        return
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=destination.parent, delete=False) as candidate:
+        temporary = Path(candidate.name)
+    try:
+        source_connection = sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            target_connection = sqlite3.connect(temporary)
+            try:
+                source_connection.backup(target_connection)
+            finally:
+                target_connection.close()
+        finally:
+            source_connection.close()
+        try:
+            os.link(temporary, destination)
+        except FileExistsError:
+            pass
+    finally:
+        temporary.unlink()

@@ -62,7 +62,7 @@ from ._boundaries import (
 from .application.consumer import MessageConsumer
 from .application.rebuild import manifest_json, rebuild_from_catalog
 from .application.snapshot import read_memory
-from .config import AkashaConfig, resolve_memory_path
+from .config import AkashaConfig, copy_legacy_graph, resolve_memory_path
 from .domain.model import EmbeddingSpaceMismatchError, MemoryRebuildRequiredError
 from .application.cycle import MemoryCycle
 from .infrastructure.consumption import Consumption, load_message_nodes, load_message_sessions
@@ -190,7 +190,17 @@ async def run(ctx: Context, interest: Interest) -> None:
         handler=request_reindex, read_only=False, input_hint="confirm",
     ))
     settings = config.settings()
-    memory_path = resolve_memory_path(ctx.workspace_root("memory"), settings.db_path)
+    memory_root = ctx.workspace_root("memory")
+    memory_path = resolve_memory_path(memory_root, settings.db_path)
+    if memory_path == memory_root.resolve() / "akasha.db":
+        memory_path = resolve_memory_path(memory_root, AkashaConfig.db_path)
+    if memory_path == memory_root.resolve() / "cable.db":
+        copy_legacy_graph(memory_root, memory_root / "akasha.db", memory_path)
+    legacy_graphs = memory_root / "akasha-graphs"
+    for legacy_graph in legacy_graphs.glob("*/akasha.db"):
+        copy_legacy_graph(
+            memory_root, legacy_graph, memory_root / "cable-graphs" / legacy_graph.parent.name / "cable.db"
+        )
     rebuild_backup_root = ctx.data_root / "backups" / "rebuild"
     # 一次性重放凭据必须放在跨 generation 稳定的位置：迁移在 runtime 之前运行，
     # 只能寻址 workspace 内的固定路径，而 ctx.data_root 属于当前 generation。

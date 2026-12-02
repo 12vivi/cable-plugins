@@ -25,7 +25,7 @@ from plugins.ledger.contract import (
 LearnPolicy = Literal["global", "isolated", "off"]
 LEARN_POLICIES: tuple[LearnPolicy, ...] = get_args(LearnPolicy)
 DEFAULT_GRAPH = "default"
-GRAPHS_DIRECTORY = "akasha-graphs"
+GRAPHS_DIRECTORY = "cable-graphs"
 
 
 class MemoryDisabled(ValueError):
@@ -54,7 +54,7 @@ def graph_path(memory_path: Path, key: str) -> Path:
     if key == DEFAULT_GRAPH:
         return memory_path
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
-    return memory_path.parent / GRAPHS_DIRECTORY / digest / "akasha.db"
+    return memory_path.parent / GRAPHS_DIRECTORY / digest / "cable.db"
 
 
 def ensure_graph_directory(memory_path: Path, key: str) -> Path:
