@@ -23,10 +23,10 @@ from tests.test_default_reply import application
 
 def add_memory(sources: Path) -> None:
     """安装真实 Akasha；确定性 embedding provider 只控制外部模型边界。"""
-    shutil.copytree(Path(__file__).parents[2] / "plugins/akasha", sources / "akasha",
+    shutil.copytree(Path(__file__).parents[2] / "plugins/akasha", sources / "cable",
                     ignore=shutil.ignore_patterns("__pycache__"))
     from agent.plugin_composition.config_input import save_config
-    save_config(sources.parent / "workspace/plugin-data/akasha-builtin", {"enabled": True})
+    save_config(sources.parent / "workspace/plugin-data/cable-builtin", {"enabled": True})
     provider = sources / "test_provider/plugin.py"
     with provider.open("a") as stream:
         stream.write('''
@@ -104,9 +104,9 @@ async def apply(ctx):
 @pytest.mark.asyncio
 async def test_slow_graph_does_not_block_another_graph_publication(tmp_path):
     """O / MEM-013: graph-local time advances in order while a neighbor waits."""
-    memory = tmp_path / "workspace/memory/akasha.db"
+    memory = tmp_path / "workspace/memory/cable.db"
     async with application(tmp_path, replying=False, extra_sources=add_gated_memory) as (log, host):
-        policies = ScopePolicies(log.owner("plugin:akasha:scope-policy"), log.catalog())
+        policies = ScopePolicies(log.owner("plugin:cable:scope-policy"), log.catalog())
         for name in ("slow", "fast"):
             policies.set("project", name, "isolated")
             log.ensure_session(name, SessionAttributes.scoped({"project": name}))
@@ -149,7 +149,7 @@ async def test_slow_graph_does_not_block_another_graph_publication(tmp_path):
 async def test_unavailable_graph_does_not_stop_other_graphs(tmp_path: Path, broken_scope: str | None) -> None:
     """O / MEM-013：故障图可见，健康图仍学习且不清除旁图错误。"""
     # 1. 原有图缺少消费出处，需要显式重建；不能自动重放或清空它。
-    memory = tmp_path / "workspace/memory/akasha.db"
+    memory = tmp_path / "workspace/memory/cable.db"
     broken_key = graph_key(()) if broken_scope is None else graph_key((("project", broken_scope),))
     broken_path = graph_path(memory, broken_key)
     broken_path.parent.mkdir(parents=True, exist_ok=True)
@@ -158,7 +158,7 @@ async def test_unavailable_graph_does_not_stop_other_graphs(tmp_path: Path, brok
         connection.commit()
     original_graph = broken_path.read_bytes()
     async with application(tmp_path, replying=False, extra_sources=add_memory) as (log, host):
-        policy = ScopePolicies(log.owner("plugin:akasha:scope-policy"), log.catalog())
+        policy = ScopePolicies(log.owner("plugin:cable:scope-policy"), log.catalog())
         if broken_scope is not None:
             policy.set("project", broken_scope, "isolated")
             log.ensure_session("broken", SessionAttributes.scoped({"project": broken_scope}))

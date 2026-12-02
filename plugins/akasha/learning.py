@@ -135,7 +135,11 @@ class Learning:
             if not isinstance(call, ToolCall):
                 raise ValueError("反馈出处没有指向 ToolCall")
             tool = cast(Mapping[str, object], bindings.describe(call.binding_id, TOOLS)["tool"])
-            if tool["owner"] != self.owner:
+            owners = {
+                "cable": ("cable", "akasha"),
+                "cable@release": ("cable@release", "akasha@release", "akasha"),
+            }.get(self.owner, (self.owner,))
+            if tool["owner"] not in owners:
                 raise ValueError("其他工具不能伪造 cable 反馈")
             for part in parts:
                 value = part.value
